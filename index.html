@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Snake — Web Game</title>
   <link rel="icon" href="./snake.png?v=2">
   <link rel="shortcut icon" href="./snake.png?v=2">
@@ -11,15 +11,17 @@
     --bg: #070b14; --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.12);
     --green: #22c55e; --green2: #4ade80; --gold: #facc15; --red: #ef4444; --text: #e2e8f0; --muted: #94a3b8;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { overscroll-behavior: none; }
   body {
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text);
     background:
       radial-gradient(900px 500px at 15% -10%, rgba(34,197,94,.18), transparent 60%),
       radial-gradient(900px 500px at 90% 110%, rgba(250,204,21,.10), transparent 60%),
       var(--bg);
-    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
-    gap: 14px; padding: 22px 16px 34px;
+    min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    gap: 14px; padding: 22px 16px calc(34px + env(safe-area-inset-bottom));
+    overflow-x: hidden; overscroll-behavior: none; touch-action: manipulation;
   }
   h1 { font-size: 2.1rem; letter-spacing: .02em; }
   h1 span { background: linear-gradient(90deg, var(--green2), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -27,9 +29,9 @@
   .hud { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .chip { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px; font-size: .98rem; }
   .chip b { color: var(--gold); font-size: 1.1rem; }
-  .board-wrap { position: relative; width: min(94vw, 480px); aspect-ratio: 1; }
+  .board-wrap { position: relative; width: min(94vw, 480px); aspect-ratio: 1; min-width: 0; max-width: 100%; }
   canvas {
-    width: 100%; height: 100%; display: block; touch-action: none;
+    width: 100%; height: 100%; max-width: 100%; display: block; touch-action: none;
     background: #020617; border: 2px solid #263449; border-radius: 16px;
     box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 6px rgba(255,255,255,.02);
   }
@@ -46,17 +48,18 @@
   .panel .row b { color: var(--gold); }
   .panel .taunt { color: var(--gold); font-weight: 700; font-size: 1.15rem; min-height: 1.4em; }
   .panel .perfect { color: var(--green2); font-weight: 800; font-size: 1.2rem; }
-  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 100%; min-width: 0; }
   button {
     background: linear-gradient(180deg, var(--green2), var(--green)); color: #052e16; border: 0;
     border-radius: 12px; padding: 11px 22px; font-size: 1rem; font-weight: 700; cursor: pointer;
     box-shadow: 0 6px 18px rgba(34,197,94,.35); transition: transform .08s, filter .15s;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
   button:hover { filter: brightness(1.1); } button:active { transform: scale(.96); }
   button.ghost { background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
   .msg { min-height: 1.4em; font-size: 1.05rem; color: var(--gold); text-align: center; font-weight: 600; }
   .leaderboard {
-    width: min(94vw, 480px); background: var(--card); border: 1px solid var(--line);
+    width: min(94vw, 480px); max-width: 100%; min-width: 0; background: var(--card); border: 1px solid var(--line);
     border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px;
   }
   .leaderboard h3 { font-size: 1.05rem; }
@@ -67,11 +70,36 @@
   .leaderboard .reset { padding: 7px 14px; font-size: .88rem; border-radius: 9px; }
   .hint { color: var(--muted); font-size: .88rem; text-align: center; line-height: 1.5; max-width: 480px; }
   .hint b { color: var(--green2); }
-  .controls { display: none; grid-template-columns: repeat(3, 58px); gap: 6px; }
-  .controls button { padding: 15px 0; font-size: 1.25rem; background: #263449; color: var(--text); box-shadow: none; }
-  .controls button:active { background: #3b5878; }
+  .controls { display: none; grid-template-columns: repeat(3, 68px); gap: 8px; justify-content: center; }
+  .controls button {
+    height: 64px; padding: 0; font-size: 1.6rem; line-height: 1; background: #263449; color: var(--text);
+    box-shadow: none; border: 1px solid var(--line); border-radius: 14px; touch-action: none;
+  }
+  .controls button:active { background: #3b5878; transform: scale(.94); }
   .up { grid-area: 1 / 2; } .left { grid-area: 2 / 1; } .down { grid-area: 2 / 2; } .right { grid-area: 2 / 3; }
-  @media (pointer: coarse) { .controls { display: grid; } .hint .keys { display: none; } }
+  /* Touch devices and small screens get the D-pad (previously coarse-pointer only) */
+  @media (pointer: coarse), (max-width: 700px) {
+    .controls { display: grid; }
+    .hint .keys { display: none; }
+  }
+  @media (max-width: 700px) {
+    body { gap: 10px; padding: 12px 10px calc(20px + env(safe-area-inset-bottom)); }
+    h1 { font-size: 1.55rem; }
+    .sub { font-size: .82rem; padding: 0 8px; }
+    .chip { padding: 6px 12px; font-size: .9rem; }
+    /* Board sized so board + D-pad stay on screen without scrolling on phones */
+    .board-wrap { width: min(100%, 480px, 52vh); width: min(100%, 480px, 52dvh); }
+    .btnrow { width: min(100%, 480px); }
+    .btnrow button { flex: 1 1 auto; min-height: 48px; padding: 10px 14px; }
+    .leaderboard { width: min(100%, 480px); padding: 12px 14px; }
+    .leaderboard .lb-row { font-size: .95rem; }
+    .leaderboard .meta { flex-wrap: wrap; gap: 8px; }
+    .leaderboard .reset { min-height: 40px; }
+    .panel h2 { font-size: 1.45rem; }
+    .panel .row { font-size: 1rem; }
+    .hint { font-size: .82rem; }
+    .msg { font-size: .95rem; padding: 0 8px; }
+  }
 </style>
 </head>
 <body>
@@ -103,6 +131,13 @@
     <button id="soundBtn" class="ghost" title="Toggle sound">🔊</button>
   </div>
 
+  <div class="controls" aria-label="Touch controls">
+    <button type="button" class="up" data-dir="up" aria-label="Move up">↑</button>
+    <button type="button" class="left" data-dir="left" aria-label="Move left">←</button>
+    <button type="button" class="down" data-dir="down" aria-label="Move down">↓</button>
+    <button type="button" class="right" data-dir="right" aria-label="Move right">→</button>
+  </div>
+
   <section class="leaderboard" id="leaderboard">
     <h3>🏆 Leaderboard</h3>
     <div class="lb-row top"><span>🏆 High Score</span><b id="lbBest">0</b></div>
@@ -113,16 +148,9 @@
     </div>
   </section>
 
-  <div class="controls" aria-label="Touch controls">
-    <button class="up" data-dir="up">↑</button>
-    <button class="left" data-dir="left">←</button>
-    <button class="down" data-dir="down">↓</button>
-    <button class="right" data-dir="right">→</button>
-  </div>
-
   <p class="hint">
     <span class="keys">← ↑ → ↓ or WASD to move · Space to pause<br></span>
-    Swipe on the board on mobile. The snake wraps through the <b>left/right walls</b> —
+    Tap the <b>↑ ↓ ← →</b> buttons or swipe on the board. The snake wraps through the <b>left/right walls</b> —
     as much of it enters one side, that much emerges from the other.
     It only dies hitting the <b>top/bottom walls</b> or <b>itself</b>.
     Fill the whole board (score 399) for a perfect game!
@@ -352,17 +380,26 @@ el('againBtn').addEventListener('click', start);
 pauseBtn.addEventListener('click', () => {
   if (state === 'playing' || state === 'paused') togglePause(); else start();
 });
-document.querySelectorAll('.controls button').forEach(b =>
-  b.addEventListener('touchstart', e => { e.preventDefault(); goDir(b.dataset.dir); }, { passive: false }));
+// D-pad: pointerdown fires instantly on touch (no tap delay, no scroll/zoom
+// fights), works with mouse too, and long-press callouts are suppressed.
+document.querySelectorAll('.controls button').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); goDir(b.dataset.dir); });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
 
-let touchStart = null;
-canvas.addEventListener('touchstart', e => { touchStart = e.touches[0]; }, { passive: true });
-canvas.addEventListener('touchend', e => {
-  if (!touchStart) return;
-  const t = e.changedTouches[0], dx = t.clientX - touchStart.clientX, dy = t.clientY - touchStart.clientY;
+// Swipe on the board: steer as soon as the finger crosses the threshold
+// (and keep steering on continued movement), scroll locked while playing.
+let touchPt = null;
+function swipeSteer(x, y) {
+  if (!touchPt) return;
+  const dx = x - touchPt.x, dy = y - touchPt.y;
   if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
   goDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
-});
+  touchPt = { x, y }; // reset anchor so one continuous swipe can chain turns
+}
+canvas.addEventListener('touchstart', e => { touchPt = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
+canvas.addEventListener('touchmove', e => { e.preventDefault(); swipeSteer(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+canvas.addEventListener('touchend', e => { swipeSteer(e.changedTouches[0].clientX, e.changedTouches[0].clientY); touchPt = null; }, { passive: true });
 
 // ---- rendering ----
 function drawBoard(now) {
